@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استخراج الصور من PDF</title>
+<style>
+:root{
+  --paper:#f6f3ec;--ink:#2b2620;--ink-soft:#6b6357;--line:#dcd5c6;
+  --accent:#b5572b;--accent-deep:#8c4220;--card:#fffdf8;--good:#3f6b4f;--bad:#a8412e;
+}
+html.dark{
+  --paper:#1a1714;--ink:#e8e0d4;--ink-soft:#9e9286;--line:#3a3530;
+  --accent:#d4714a;--accent-deep:#b5572b;--card:#22201c;--good:#4e8a63;--bad:#c0503d;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;}
+body{background:var(--paper);color:var(--ink);font-family:"Tahoma","Segoe UI",sans-serif;min-height:100vh;padding:32px 16px 80px;transition:background .25s,color .25s;}
+#darkToggle{position:fixed;top:14px;left:14px;z-index:999;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink);transition:background .2s,color .2s,border-color .2s;box-shadow:0 2px 8px rgba(0,0,0,.12);}
+#darkToggle:hover{background:var(--line);}
+.wrap{max-width:880px;margin:0 auto;}
+header{margin-bottom:28px;text-align:center;}
+.eyebrow{font-size:13px;letter-spacing:.04em;color:var(--accent-deep);font-weight:700;margin-bottom:6px;}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(26px,5vw,38px);margin:0 0 8px;font-weight:700;}
+.sub{color:var(--ink-soft);font-size:15px;line-height:1.6;max-width:560px;margin:0 auto;}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:20px;transition:background .25s,border-color .25s;}
+.panel h2{font-size:15px;margin:0 0 14px;color:var(--ink);display:flex;align-items:center;gap:8px;}
+.panel h2 .tag{font-size:11px;background:var(--accent);color:#fff;border-radius:999px;padding:2px 9px;font-weight:700;}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:34px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;color:var(--ink-soft);}
+.drop:hover,.drop.over{border-color:var(--accent);background:#fbf0e8;}
+html.dark .drop:hover,html.dark .drop.over{background:#2a201a;}
+.drop strong{color:var(--ink);}
+.drop input{display:none;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:560px){.grid{grid-template-columns:1fr;}}
+label.field{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:6px;font-weight:600;}
+select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--card);color:var(--ink);font-size:14px;width:100%;transition:background .25s,color .25s,border-color .25s;}
+input[type="number"]{width:64px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;text-align:center;background:var(--card);color:var(--ink);transition:background .25s,color .25s,border-color .25s;}
+input[type="checkbox"]{accent-color:var(--accent);width:16px;height:16px;}
+.row{display:flex;align-items:center;gap:10px;}
+.unit{font-size:13px;color:var(--ink-soft);min-width:30px;}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
+button.btn{border:none;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:700;cursor:pointer;transition:transform .08s,opacity .15s;}
+button.btn:active{transform:scale(.97);}
+button.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover:not(:disabled){background:var(--accent-deep);}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+.btn-ghost:hover:not(:disabled){border-color:var(--ink-soft);color:var(--ink);}
+.btn-dl{background:var(--ink);color:#fff;}
+.btn-dl:hover:not(:disabled){background:#1b1712;}
+.status-line{font-size:13px;color:var(--ink-soft);margin-top:12px;min-height:18px;}
+.file-info{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);margin-top:12px;}
+.file-icon{width:42px;height:42px;background:var(--card);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.file-name{flex:1;font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.file-meta{font-size:12px;color:var(--ink-soft);}
+.progress-bar{height:8px;background:var(--line);border-radius:4px;margin-top:12px;overflow:hidden;display:none;}
+.progress-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .2s;width:0%;}
+.note{font-size:12px;color:var(--ink-soft);margin-top:8px;padding:8px 12px;background:var(--paper);border-radius:8px;border-right:3px solid var(--accent);transition:background .25s;}
+footer{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:30px;}
+
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:16px;}
+.thumb{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;}
+.thumb img{max-width:100%;max-height:100%;object-fit:contain;}
+.thumb .pg{position:absolute;bottom:0;right:0;left:0;background:rgba(0,0,0,.55);color:#fff;font-size:10px;text-align:center;padding:2px 0;}
+.empty-state{text-align:center;color:var(--ink-soft);font-size:13px;padding:24px 0;}
+</style>
+</head>
+<body>
+<button id="darkToggle" onclick="toggleDark()" title="تبديل الوضع الليلي">🌙 ليلي</button>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">أداة محلية — تعمل داخل المتصفح فقط</div>
+    <h1>استخراج الصور من PDF</h1>
+    <p class="sub">ارفع ملف PDF واستخرج جميع الصور المضمّنة بداخله بصيغتها وجودتها الأصلية (دون تحويل الصفحات نفسها إلى صور)، ثم نزّلها كملف ZIP. لا يُرفع أي ملف إلى الإنترنت — كل شيء يتم في جهازك.</p>
+  </header>
+
+  <div class="panel">
+    <h2><span class="tag">١</span> ارفع ملف PDF</h2>
+    <div class="drop" id="drop">
+      <strong>اسحب ملف PDF هنا</strong> أو اضغط للاختيار
+      <div style="margin-top:6px;font-size:12px;">PDF فقط · حجم أقصى بدون حد للحجم</div>
+      <input type="file" id="fileInput" accept="application/pdf">
+    </div>
+    <div id="fileInfo" style="display:none;" class="file-info">
+      <div class="file-icon">📄</div>
+      <div>
+        <div class="file-name" id="fileName"></div>
+        <div class="file-meta" id="fileMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="settingsPanel" style="display:none;">
+    <h2><span class="tag">٢</span> إعدادات الاستخراج</h2>
+    <div class="grid">
+      <div>
+        <label class="field">نطاق الصفحات</label>
+        <select id="pageRangeMode">
+          <option value="all">كل الصفحات</option>
+          <option value="custom">صفحات محدّدة</option>
+        </select>
+      </div>
+      <div id="customRangeWrap" style="display:none;">
+        <label class="field">مثال: 1-3, 5, 8</label>
+        <input type="text" id="customRange" placeholder="1-3, 5, 8" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--card);color:var(--ink);font-size:14px;">
+      </div>
+      <div>
+        <label class="field">أقل أبعاد للصورة (لتجاهل الأيقونات الصغيرة)</label>
+        <div class="row">
+          <input type="number" id="minWidth" min="0" value="40" style="width:64px;">
+          <span class="unit">×</span>
+          <input type="number" id="minHeight" min="0" value="40" style="width:64px;">
+          <span class="unit">px</span>
+        </div>
+      </div>
+      <div>
+        <label class="field">صيغة الحفظ</label>
+        <select id="outFormat">
+          <option value="png">PNG (بلا فقدان جودة)</option>
+          <option value="jpeg">JPG (حجم أصغر)</option>
+        </select>
+      </div>
+    </div>
+    <div class="note">يتم البحث داخل محتوى كل صفحة عن كائنات الصور الفعلية المضمّنة في الملف (وليس تصويرًا لكامل الصفحة)، لذلك قد لا تظهر نتائج لملفات PDF تتكوّن من نصوص فقط بلا صور.</div>
+    <div class="actions">
+      <button class="btn btn-primary" id="extractBtn" disabled>🖼 استخراج الصور</button>
+      <button class="btn btn-ghost" id="clearBtn">مسح</button>
+    </div>
+    <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="status-line" id="statusLine">اختر الإعدادات ثم اضغط الاستخراج.</div>
+  </div>
+
+  <div class="panel" id="resultsPanel" style="display:none;">
+    <h2><span class="tag">٣</span> النتائج</h2>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div class="file-meta" id="resultsSummary"></div>
+      <button class="btn btn-dl" id="downloadZipBtn">⬇ تنزيل الكل (ZIP)</button>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </div>
+
+  <footer>تتم كل المعالجة محليًا داخل متصفحك — لا اتصال بأي خادم.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var state = { file: null, pdfJsDoc: null, images: [] };
+
+var els = {
+  drop: document.getElementById("drop"),
+  input: document.getElementById("fileInput"),
+  fileInfo: document.getElementById("fileInfo"),
+  fileName: document.getElementById("fileName"),
+  fileMeta: document.getElementById("fileMeta"),
+  settingsPanel: document.getElementById("settingsPanel"),
+  resultsPanel: document.getElementById("resultsPanel"),
+  pageRangeMode: document.getElementById("pageRangeMode"),
+  customRangeWrap: document.getElementById("customRangeWrap"),
+  customRange: document.getElementById("customRange"),
+  minWidth: document.getElementById("minWidth"),
+  minHeight: document.getElementById("minHeight"),
+  outFormat: document.getElementById("outFormat"),
+  extractBtn: document.getElementById("extractBtn"),
+  clearBtn: document.getElementById("clearBtn"),
+  progressBar: document.getElementById("progressBar"),
+  progressFill: document.getElementById("progressFill"),
+  statusLine: document.getElementById("statusLine"),
+  gallery: document.getElementById("gallery"),
+  resultsSummary: document.getElementById("resultsSummary"),
+  downloadZipBtn: document.getElementById("downloadZipBtn")
+};
+
+function setStatus(msg){ els.statusLine.textContent = msg; }
+function setProgress(p){
+  els.progressBar.style.display = "block";
+  els.progressFill.style.width = Math.min(100, Math.round(p)) + "%";
+}
+function fmtBytes(n){
+  if(!n) return "0 B";
+  var u = ["B","KB","MB","GB"], i = Math.floor(Math.log(n)/Math.log(1024));
+  return (n/Math.pow(1024,i)).toFixed(1) + " " + u[i];
+}
+
+function loadScript(src){
+  return new Promise(function(res, rej){
+    var s = document.createElement("script");
+    s.src = src; s.onload = res; s.onerror = function(){ rej(new Error("تعذّر تحميل مكتبة: " + src)); };
+    document.head.appendChild(s);
+  });
+}
+
+var pdfJsReady = null;
+function ensurePdfJs(){
+  if(pdfJsReady) return pdfJsReady;
+  pdfJsReady = loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js").then(function(){
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  });
+  return pdfJsReady;
+}
+
+function resetResults(){
+  state.images = [];
+  els.gallery.innerHTML = "";
+  els.resultsPanel.style.display = "none";
+}
+
+function loadFile(file){
+  if(!file || !/\.pdf$/i.test(file.name)){ setStatus("الرجاء اختيار ملف PDF صالح."); return; }
+  state.file = file;
+  resetResults();
+  els.fileInfo.style.display = "flex";
+  els.fileName.textContent = file.name;
+  els.fileMeta.textContent = "جارٍ التحميل…";
+  els.settingsPanel.style.display = "block";
+  els.extractBtn.disabled = true;
+  setStatus("جارٍ تحميل الملف…");
+
+  var reader = new FileReader();
+  reader.onload = async function(){
+    try{
+      await ensurePdfJs();
+      var typedArr = new Uint8Array(reader.result);
+      var doc = await window.pdfjsLib.getDocument({ data: typedArr }).promise;
+      state.pdfJsDoc = doc;
+      els.fileMeta.textContent = fmtBytes(file.size) + " · " + doc.numPages + " صفحة";
+      els.extractBtn.disabled = false;
+      setStatus("الملف جاهز — اضبط الإعدادات ثم اضغط الاستخراج.");
+    }catch(err){
+      console.error(err);
+      setStatus("خطأ في قراءة الملف: " + (err && err.message ? err.message : "ملف غير صالح"));
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+els.pageRangeMode.addEventListener("change", function(){
+  els.customRangeWrap.style.display = this.value === "custom" ? "" : "none";
+});
+
+function parsePageRange(str, numPages){
+  var pages = [];
+  str.split(",").forEach(function(part){
+    part = part.trim();
+    if(!part) return;
+    var m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if(m){
+      var a = parseInt(m[1]), b = parseInt(m[2]);
+      for(var i = Math.min(a,b); i <= Math.max(a,b); i++) if(i>=1 && i<=numPages) pages.push(i);
+    } else {
+      var n = parseInt(part);
+      if(!isNaN(n) && n>=1 && n<=numPages) pages.push(n);
+    }
+  });
+  return Array.from(new Set(pages)).sort(function(a,b){return a-b;});
+}
+
+// Convert a pdf.js image object (ImageData-like / raw) into a canvas
+function imageObjToCanvas(imgObj){
+  var w = imgObj.width, h = imgObj.height;
+  var canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  var ctx = canvas.getContext("2d");
+
+  if(imgObj.bitmap){
+    // ImageBitmap (newer pdf.js builds)
+    ctx.drawImage(imgObj.bitmap, 0, 0, w, h);
+    return canvas;
+  }
+
+  var data = imgObj.data;
+  if(!data) return null;
+
+  var imageData = ctx.createImageData(w, h);
+  var out = imageData.data;
+
+  if(imgObj.kind === 3 || (data.length === w*h*4)){
+    // RGBA already
+    out.set(data.length === out.length ? data : data.subarray(0, out.length));
+  } else if(data.length === w*h*3){
+    // RGB -> RGBA
+    for(var i=0, j=0; i<data.length; i+=3, j+=4){
+      out[j]=data[i]; out[j+1]=data[i+1]; out[j+2]=data[i+2]; out[j+3]=255;
+    }
+  } else if(data.length === w*h){
+    // Grayscale -> RGBA
+    for(var i2=0, j2=0; i2<data.length; i2++, j2+=4){
+      var v = data[i2];
+      out[j2]=v; out[j2+1]=v; out[j2+2]=v; out[j2+3]=255;
+    }
+  } else {
+    return null;
+  }
+  ctx.putImageData(imageData, 0, 0);
+  return canvas;
+}
+
+async function extractImagesFromPage(page, pageNum, minW, minH, results){
+  var ops = await page.getOperatorList();
+  var OPS = window.pdfjsLib.OPS;
+  var seen = {};
+
+  for(var i = 0; i < ops.fnArray.length; i++){
+    var fn = ops.fnArray[i];
+    if(fn !== OPS.paintImageXObject && fn !== OPS.paintImageXObjectRepeat) continue;
+    var name = ops.argsArray[i][0];
+    if(seen[name]) continue;
+    seen[name] = true;
+
+    try{
+      var imgObj = await new Promise(function(resolve){
+        page.objs.get(name, resolve);
+      });
+      if(!imgObj || !imgObj.width || !imgObj.height) continue;
+      if(imgObj.width < minW || imgObj.height < minH) continue;
+
+      var canvas = imageObjToCanvas(imgObj);
+      if(!canvas) continue;
+
+      results.push({ canvas: canvas, page: pageNum, width: imgObj.width, height: imgObj.height });
+    }catch(e){
+      // skip unreadable image object
+    }
+  }
+}
+
+function renderGallery(){
+  els.gallery.innerHTML = "";
+  if(state.images.length === 0){
+    els.gallery.innerHTML = '<div class="empty-state">لم يتم العثور على صور مطابقة للإعدادات الحالية.</div>';
+    return;
+  }
+  state.images.forEach(function(img){
+    var div = document.createElement("div");
+    div.className = "thumb";
+    var el = document.createElement("img");
+    el.src = img.canvas.toDataURL("image/png");
+    var pg = document.createElement("div");
+    pg.className = "pg";
+    pg.textContent = "صفحة " + img.page + " · " + img.width + "×" + img.height;
+    div.appendChild(el);
+    div.appendChild(pg);
+    els.gallery.appendChild(div);
+  });
+}
+
+els.extractBtn.addEventListener("click", async function(){
+  if(!state.pdfJsDoc){ setStatus("ارفع ملف PDF أولاً."); return; }
+  var btn = this;
+  btn.disabled = true;
+  resetResults();
+  setProgress(2);
+  setStatus("جارٍ البحث عن الصور…");
+
+  var numPages = state.pdfJsDoc.numPages;
+  var mode = els.pageRangeMode.value;
+  var pages = mode === "custom"
+    ? parsePageRange(els.customRange.value, numPages)
+    : Array.from({length: numPages}, function(_, i){ return i+1; });
+
+  if(pages.length === 0){
+    setStatus("نطاق الصفحات غير صالح.");
+    btn.disabled = false;
+    return;
+  }
+
+  var minW = Math.max(0, parseInt(els.minWidth.value) || 0);
+  var minH = Math.max(0, parseInt(els.minHeight.value) || 0);
+  var results = [];
+
+  for(var idx = 0; idx < pages.length; idx++){
+    var p = pages[idx];
+    setStatus("فحص صفحة " + p + " (" + (idx+1) + " من " + pages.length + ")…");
+    setProgress(2 + Math.round(((idx+1) / pages.length) * 90));
+    try{
+      var page = await state.pdfJsDoc.getPage(p);
+      await extractImagesFromPage(page, p, minW, minH, results);
+    }catch(e){
+      console.error("page", p, e);
+    }
+  }
+
+  state.images = results;
+  setProgress(100);
+
+  if(results.length === 0){
+    setStatus("لم يتم العثور على صور — جرّب تقليل الحد الأدنى للأبعاد.");
+    els.resultsPanel.style.display = "block";
+    renderGallery();
+    btn.disabled = false;
+    return;
+  }
+
+  els.resultsSummary.textContent = results.length + " صورة مستخرجة";
+  els.resultsPanel.style.display = "block";
+  renderGallery();
+  setStatus("تم الاستخراج ✓ — " + results.length + " صورة. يمكنك تنزيلها كملف ZIP.");
+  btn.disabled = false;
+});
+
+els.downloadZipBtn.addEventListener("click", async function(){
+  if(state.images.length === 0) return;
+  var btn = this;
+  btn.disabled = true;
+  setStatus("تحميل مكتبة الضغط…");
+
+  if(!window.JSZip){
+    try{
+      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+    }catch(e){
+      setStatus("تعذّر تحميل مكتبة الضغط.");
+      btn.disabled = false;
+      return;
+    }
+  }
+
+  var fmt = els.outFormat.value;
+  var mimeType = fmt === "jpeg" ? "image/jpeg" : "image/png";
+  var ext = fmt === "jpeg" ? "jpg" : "png";
+  var baseName = state.file ? state.file.name.replace(/\.pdf$/i,"") : "extracted";
+
+  setStatus("جارٍ تجهيز الملفات…");
+  var zip = new window.JSZip();
+  var digits = String(state.images.length).length;
+
+  for(var i = 0; i < state.images.length; i++){
+    var img = state.images[i];
+    var dataUrl = img.canvas.toDataURL(mimeType, fmt === "jpeg" ? 0.92 : undefined);
+    var base64 = dataUrl.split(",")[1];
+    var num = String(i+1).padStart(digits, "0");
+    zip.file(baseName + "_p" + img.page + "_" + num + "." + ext, base64, { base64: true });
+  }
+
+  setStatus("ضغط الملفات…");
+  var zipBlob = await zip.generateAsync({ type: "blob" });
+  var url = URL.createObjectURL(zipBlob);
+  var a = document.createElement("a");
+  a.href = url; a.download = baseName + "_صور_مستخرجة.zip";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+
+  setStatus("تم تنزيل " + state.images.length + " صورة ضمن ملف ZIP ✓");
+  btn.disabled = false;
+});
+
+function clearAll(){
+  state.file = null;
+  state.pdfJsDoc = null;
+  resetResults();
+  els.fileInfo.style.display = "none";
+  els.settingsPanel.style.display = "none";
+  els.input.value = "";
+  setProgress(0);
+  els.progressBar.style.display = "none";
+  setStatus("اختر الإعدادات ثم اضغط الاستخراج.");
+}
+
+els.drop.addEventListener("click", function(){ els.input.click(); });
+els.input.addEventListener("change", function(){
+  if(els.input.files[0]) loadFile(els.input.files[0]);
+  els.input.value = "";
+});
+["dragenter","dragover"].forEach(function(ev){
+  els.drop.addEventListener(ev, function(e){ e.preventDefault(); els.drop.classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  els.drop.addEventListener(ev, function(e){ e.preventDefault(); els.drop.classList.remove("over"); });
+});
+els.drop.addEventListener("drop", function(e){
+  if(e.dataTransfer && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+els.clearBtn.addEventListener("click", clearAll);
+
+})();
+
+// Dark mode — must be global so onclick="toggleDark()" works
+function toggleDark(){
+  var html = document.documentElement;
+  var isDark = html.classList.toggle("dark");
+  document.getElementById("darkToggle").textContent = isDark ? "☀ نهاري" : "🌙 ليلي";
+  try{ localStorage.setItem("pdfImgToolDark", isDark ? "1" : "0"); }catch(e){}
+}
+(function(){
+  try{
+    if(localStorage.getItem("pdfImgToolDark")==="1"){
+      document.documentElement.classList.add("dark");
+      var btn = document.getElementById("darkToggle");
+      if(btn) btn.textContent = "☀ نهاري";
+    }
+  }catch(e){}
+})();
+</script>
+<style>
+  body{ -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none; }
+  input, textarea, select { -webkit-user-select:text; -moz-user-select:text; user-select:text; }
+</style>
+<script>
+(function(){
+  // منع كليك يمين
+  document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+  // منع اختصارات فتح أدوات المطوّر وعرض المصدر
+  document.addEventListener("keydown", function(e){
+    var k = e.key;
+    if (k === "F12") { e.preventDefault(); return false; }
+    if (e.ctrlKey && e.shiftKey && (k === "I" || k === "i" || k === "J" || k === "j" || k === "C" || k === "c")) { e.preventDefault(); return false; }
+    if (e.ctrlKey && (k === "U" || k === "u")) { e.preventDefault(); return false; }
+    if (e.metaKey && e.altKey && (k === "I" || k === "i" || k === "J" || k === "j")) { e.preventDefault(); return false; } // macOS
+  });
+
+  // منع تحديد ونسخ النص (عدا حقول الإدخال)
+  document.addEventListener("selectstart", function(e){
+    var tag = e.target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") e.preventDefault();
+  });
+  document.addEventListener("copy", function(e){
+    var tag = e.target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") e.preventDefault();
+  });
+  document.addEventListener("dragstart", function(e){ e.preventDefault(); });
+})();
+</script>
+</body>
+</html>
